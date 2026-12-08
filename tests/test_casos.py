@@ -1310,6 +1310,30 @@ def main() -> int:
     check("en Austral, las opciones de «¿Qué rubro?» nunca traen un rubro de obra",
           not any((x := m.rubro_por_nombre(o)) is not None and x.afecta == "obra" for o in opciones_austral), opciones_austral)
 
+    print("\n7/12 · «adelanto» no es parte del nombre (Antilhue, 20/11)")
+    r, f = leer_con("Ingreso Antilhue $975000 adelanto")
+    check("«Ingreso Antilhue $975000 adelanto» → pregunta por «Antilhue» (no «Antilhue adelanto») y «adelanto» va a la descripción",
+          f.extras.get("nuevo_escrito") == "Antilhue" and "adelanto" in (f.campos["descripcion"] or "")
+          and any(p.campo == "nuevo" and "«Antilhue»" in p.texto for p in r.preguntas),
+          (f.extras.get("nuevo_escrito"), f.campos["descripcion"], [p.texto for p in r.preguntas]))
+    r2 = responder(r, ("nuevo", "__obra_nueva__"))
+    f2 = r2.fichas[0]
+    check("«Obra nueva» → la obra que se da de alta se llama «Antilhue»",
+          f2.campos["obra"] == "Antilhue" and (f2.extras.get("obra_nueva") or {}).get("nombre") == "Antilhue",
+          (f2.campos["obra"], f2.extras.get("obra_nueva")))
+    r, f = leer_con("Ingreso Lennon $500000 anticipo")
+    check("con una obra conocida, «Lennon anticipo» ya no es un desconocido: la obra es Lennon y «anticipo» la descripción",
+          f.campos["obra"] == "Lennon" and "anticipo" in (f.campos["descripcion"] or "") and not any(p.campo == "nuevo" for p in r.preguntas),
+          (f.campos["obra"], f.campos["descripcion"], [p.campo for p in r.preguntas]))
+    r, f = leer_con("Moreno/Juan Perez seña $5000")
+    check("«Moreno/Juan Perez seña» → el contratista nuevo es «Juan Perez», sin la seña",
+          f.campos["contratista"] == "Juan Perez" and "seña" in (f.campos["descripcion"] or ""),
+          (f.campos["contratista"], f.campos["descripcion"]))
+    r, f = leer_con("Obra Antilhue/ concepto Adelanto $ 1.000")
+    check("«Obra Antilhue/ concepto Adelanto» (como lo corrigió Petrus) → «Antilhue», sin rótulos, y la descripción «Adelanto»",
+          f.extras.get("nuevo_escrito") == "Antilhue" and f.campos["contratista"] is None and f.campos["descripcion"] == "Adelanto",
+          (f.extras.get("nuevo_escrito"), f.campos["contratista"], f.campos["descripcion"]))
+
     print("\nFix del arranque · 1.2 el invariante, sobre todos los casos de este archivo")
     check(f"21/10 · ninguna ficha con la obra resuelta trae la pregunta «obra» ({len(obra_repreguntada)} con problemas)",
           not obra_repreguntada, obra_repreguntada)

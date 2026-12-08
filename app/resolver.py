@@ -605,14 +605,48 @@ def nombre_propio(texto: str) -> str:
                     (p.capitalize() if p.isupper() or p.islower() else p) for i, p in enumerate(palabras))
 
 
+# 7/12 (Antilhue, 20/11): «Ingreso Antilhue $975000 adelanto» dio de alta la obra «Antilhue
+# Adelanto». Estas palabras dicen qué es el pago, no a quién ni de qué obra: en un tramo que no
+# resolvió, van a la descripción y lo que queda se vuelve a buscar (o es el nombre nuevo).
+# «Obra Antilhue» / «concepto adelanto»: el rótulo tampoco es parte del nombre.
+PALABRAS_DE_CONCEPTO = {"adelanto", "anticipo", "sena", "saldo", "cuota", "resto", "reintegro", "devolucion",
+                        "parcial", "final"}
+ROTULOS = {"obra", "concepto"}
+
+
+def _separar_concepto(token: str) -> tuple[str, str]:
+    """«Antilhue adelanto» → («Antilhue», «adelanto»); «Obra Antilhue» → («Antilhue», «»)."""
+    nombre, concepto = [], []
+    for palabra in token.split():
+        n = normalizar(palabra)
+        if n in PALABRAS_DE_CONCEPTO:
+            concepto.append(palabra)
+        elif n not in ROTULOS:
+            nombre.append(palabra)
+    return " ".join(nombre), " ".join(concepto)
+
+
 def resolver_segmento(seg: Segmento, m: Maestros, incluir_inactivos: bool = False) -> Segmento:
+    def agregar(resoluciones: list) -> None:
+        vistos = {(r.categoria, r.valor) for r in seg.resueltos}
+        seg.resueltos += [r for r in resoluciones if (r.categoria, r.valor) not in vistos]
+
     for token in seg.tokens:
         resoluciones = resolver_token(token, m, incluir_inactivos)
         if resoluciones:
-            vistos = {(r.categoria, r.valor) for r in seg.resueltos}
-            seg.resueltos += [r for r in resoluciones if (r.categoria, r.valor) not in vistos]
-        else:
+            agregar(resoluciones)
+            continue
+        nombre, concepto = _separar_concepto(token)
+        if normalizar(nombre) == normalizar(token):
             seg.sin_resolver.append(token)
+            continue
+        if concepto:
+            seg.libres.append(concepto)
+        if nombre:
+            if resoluciones := resolver_token(nombre, m, incluir_inactivos):
+                agregar(resoluciones)
+            else:
+                seg.sin_resolver.append(nombre)
     # §5.12 v1.8: «28 de septiembre, Lennon me pasó us$20.000 para la caja chica, efectivo». Una
     # frase de tres palabras o más que no resolvió entera se recorre por palabras: la obra, el
     # contratista y la cuenta que nombre (solo coincidencias firmes) se usan, y la frase va a la
