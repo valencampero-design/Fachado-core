@@ -1308,7 +1308,21 @@ def _armar(seg: Segmento, comp, req: InterpretarIn, m: Maestros, s: Settings, di
             poner("cuenta", habitual.nombre, "maestro")
         else:
             banco = _cuenta_de_tipo(m, "banco", campos["moneda"])
-            if banco:
+            efectivo = _cuenta_de_tipo(m, "efectivo", campos["moneda"])
+            # 7/12 (Petrus, 2/12): sin comprobante y con el importe escrito, lo que carga un
+            # colaborador sale en efectivo tanto como del banco (3 de las 5 cargas así de Petrus
+            # eran en efectivo, y dos las tuvo que corregir). Ahí se pregunta con dos botones en
+            # vez de suponer Banco. Sin importe en el texto no: la foto viene en camino y va a
+            # decir la cuenta. El titular sigue como estaba (§5.7 v1.7): él paga por el banco.
+            usuario = m.usuario(req.telefono)
+            colaborador = usuario is not None and normalizar(usuario.rol) != "titular"
+            sin_comprobante = not req.adjuntos and not campos["comprobante_url"] \
+                and campos["importe"] is not None and not campos["medio_pago"]
+            if colaborador and sin_comprobante and banco and efectivo:
+                preguntas.append(Pregunta(
+                    campo="cuenta", opciones=[banco.nombre, efectivo.nombre],
+                    texto="¿Entró al banco o en efectivo?" if tipo == "INGRESO" else "¿Salió del banco o en efectivo?"))
+            elif banco:
                 poner("cuenta", banco.nombre, "supuesto")
                 if not campos["medio_pago"]:
                     poner("medio_pago", "Transferencia", "supuesto")

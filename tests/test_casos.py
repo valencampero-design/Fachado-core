@@ -1334,6 +1334,40 @@ def main() -> int:
           f.extras.get("nuevo_escrito") == "Antilhue" and f.campos["contratista"] is None and f.campos["descripcion"] == "Adelanto",
           (f.extras.get("nuevo_escrito"), f.campos["contratista"], f.campos["descripcion"]))
 
+    print("\n7/12 · sin comprobante, ¿banco o efectivo? (Petrus, 2/12)")
+    r, f = leer_con("Austral/combustible 77000", telefono=petrus.telefono)
+    pc = next((p for p in r.preguntas if p.campo == "cuenta"), None)
+    check("Petrus, con el importe escrito y sin foto → «¿Salió del banco o en efectivo?», Banco o Efectivo, sin suponer",
+          f.campos["cuenta"] is None and pc is not None and pc.opciones == ["Banco", "Efectivo"] and "efectivo" in pc.texto,
+          (f.campos["cuenta"], pc))
+    r2 = responder(r, ("cuenta", "Efectivo"))
+    f2 = r2.fichas[0]
+    check("… «Efectivo» → Efectivo / Efectivo, sin más preguntas",
+          (f2.campos["cuenta"], f2.campos["medio_pago"]) == ("Efectivo", "Efectivo") and not r2.preguntas and not f2.faltantes,
+          (f2.campos["cuenta"], f2.campos["medio_pago"], [p.campo for p in r2.preguntas], f2.faltantes))
+    r2 = responder(r, ("cuenta", "Banco"))
+    f2 = r2.fichas[0]
+    check("… «Banco» → Banco / Transferencia, sin más preguntas",
+          (f2.campos["cuenta"], f2.campos["medio_pago"]) == ("Banco", "Transferencia") and not r2.preguntas,
+          (f2.campos["cuenta"], f2.campos["medio_pago"], [p.campo for p in r2.preguntas]))
+    r, f = leer_con("Ingreso Grigera Galpón $100000", telefono=petrus.telefono)
+    check("un ingreso → «¿Entró al banco o en efectivo?»",
+          any(p.campo == "cuenta" and p.texto.startswith("¿Entró") for p in r.preguntas), [p.texto for p in r.preguntas])
+    r, f = leer_con("Austral/combustible", telefono=petrus.telefono)
+    check("sin importe en el texto (la foto viene en camino) → no se pregunta la cuenta: Banco supuesto, como antes",
+          f.campos["cuenta"] == "Banco" and not any(p.campo == "cuenta" for p in r.preguntas), (f.campos["cuenta"], [p.campo for p in r.preguntas]))
+    r, f = leer_con("Austral/combustible 77000 efectivo", telefono=petrus.telefono)
+    check("si lo dice el texto («efectivo») → Efectivo, sin preguntar",
+          f.campos["cuenta"] == "Efectivo" and not any(p.campo == "cuenta" for p in r.preguntas), (f.campos["cuenta"], [p.campo for p in r.preguntas]))
+    r, f = leer_con("Felipe J/Lennon $70000", telefono=petrus.telefono)
+    check("una obra con cuenta habitual (Lennon) → esa, sin preguntar",
+          f.campos["cuenta"] == "Pagado por el comitente" and not any(p.campo == "cuenta" for p in r.preguntas), (f.campos["cuenta"], [p.campo for p in r.preguntas]))
+    r, f = leer_con("Felipe J/Grigera Galpón", telefono=petrus.telefono, adjuntos=[felipe], lector=claro)
+    check("con comprobante → no se pregunta la cuenta", not any(p.campo == "cuenta" for p in r.preguntas), [p.campo for p in r.preguntas])
+    r, f = leer_con("Austral/combustible 77000")
+    check("Gabriel (el titular) sigue como estaba: Banco supuesto, sin preguntar",
+          f.campos["cuenta"] == "Banco" and f.origen_campo.get("cuenta") == "supuesto" and not r.preguntas, (f.campos["cuenta"], [p.campo for p in r.preguntas]))
+
     print("\nFix del arranque · 1.2 el invariante, sobre todos los casos de este archivo")
     check(f"21/10 · ninguna ficha con la obra resuelta trae la pregunta «obra» ({len(obra_repreguntada)} con problemas)",
           not obra_repreguntada, obra_repreguntada)

@@ -256,6 +256,31 @@ Cómo quedó:
   - Antilhue queda con 6 movimientos y $ 3.625.000 de saldo (ingresos menos egresos);
   - tipo, servicio y comitente siguen a completar por A&C.
 
+### Lo del 8/12: sin comprobante, ¿banco o efectivo?
+
+**El problema (Petrus, 2/12).** Sin comprobante y sin cuenta en el texto, el motor suponía
+Banco (§5.7 v1.7, regla 4). De las 5 cargas sin comprobante de Petrus en noviembre y
+diciembre, 3 eran en efectivo, y dos las corrigió a mano («Corregir» → «Efectivo»).
+
+Cómo quedó (`interpretar._armar`, en la regla 4):
+- **Se pregunta «¿Salió del banco o en efectivo?»** («¿Entró…?» en un ingreso), con dos
+  botones: Banco o Efectivo, en la moneda del movimiento.
+- **Solo cuando se cumple todo esto:**
+  - lo carga un colaborador (rol distinto de `titular`);
+  - no hay adjunto ni `comprobante_url` de la ficha anterior;
+  - el importe está escrito;
+  - el texto no dice el medio de pago;
+  - la obra no tiene cuenta habitual;
+  - hay una sola cuenta de banco y una sola de efectivo en esa moneda.
+- **Sin importe en el texto no se pregunta.** Petrus manda el texto («Austral/varios») y la
+  foto entre 4 y 17 segundos después. Si el bot ya preguntó, el gateway toma esa foto como un
+  movimiento nuevo (§5.12 v1.12). Por eso queda Banco supuesto, y la foto dice la cuenta.
+- **El titular sigue como estaba:** Banco supuesto, sin preguntar.
+- **«Efectivo» en una obra con caja** termina en la caja de la obra, por la regla de §5.8 de
+  siempre. En un ingreso de una obra administrada, primero va «¿qué es?»: si es adelanto para la
+  caja, la pregunta de cuenta desaparece.
+- **Tests en `test_casos` (8/12):** 9 casos. Las demás suites y el corpus dan igual.
+
 ### Lo del 17/11: el rubro depende del destino en todos los caminos (`af3b01e`)
 
 **El bug del 16/11 (Petrus).** «Austral/varios», con la transferencia a ORELLANA, MARCELO
