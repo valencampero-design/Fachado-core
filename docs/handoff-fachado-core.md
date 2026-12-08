@@ -233,6 +233,29 @@ Detalle, reconstrucción de las fallas del 20/10 y deploy al final de
   - los saldos se muestran con su signo (`_con_signo`, `consultas.pesos`).
 - Un «4» suelto sin ficha es `intencion = "otro"`.
 
+### Lo del 7/12: «adelanto» no es parte del nombre (`73ffb21`)
+
+**El bug del 20/11 (Petrus).** «Ingreso Antilhue $975000 adelanto» → «No conozco «Antilhue
+adelanto»» → «Obra nueva» → el bot dio de alta la obra «Antilhue Adelanto», y se cargaron 6
+movimientos con ese nombre. Petrus intentó arreglarlo con «Modificar M-000064», «Cancelar»,
+«Eliminar» y «Descartar»: ninguno es un comando.
+
+Cómo quedó:
+- **`resolver._separar_concepto`**: en un tramo que no resuelve, las palabras de concepto
+  (adelanto, anticipo, seña, saldo, cuota, resto, reintegro, devolución, parcial, final) van a
+  la descripción, y los rótulos «obra» y «concepto» se descartan. Lo que queda se vuelve a
+  buscar; si no está, es el nombre nuevo («Antilhue»).
+- **Tests en `test_casos` (7/12):** el mensaje del 20/11 y su «Obra nueva»; «Lennon anticipo»;
+  «Juan Perez seña»; la corrección que escribió Petrus.
+- **Métrica igual con y sin el arreglo:** 45/50, 38/50 y 1,56 preguntas por movimiento, con
+  invariantes en 0 (el 1,54 del 17/11 cambió por el snapshot, no por esto).
+- **Datos** (`scripts/migraciones/2026_12_07_antilhue.py`, aplicado el 8/12):
+  - OBRAS: la fila 19 pasó a «Antilhue»;
+  - M-000064/65/70/71/72/73, por contraasiento: M-000075 a M-000086;
+  - M-000064 lleva la descripción «Adelanto»;
+  - Antilhue queda con 6 movimientos y $ 3.625.000 de saldo (ingresos menos egresos);
+  - tipo, servicio y comitente siguen a completar por A&C.
+
 ### Lo del 17/11: el rubro depende del destino en todos los caminos (`af3b01e`)
 
 **El bug del 16/11 (Petrus).** «Austral/varios», con la transferencia a ORELLANA, MARCELO
